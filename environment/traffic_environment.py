@@ -1,0 +1,102 @@
+class TrafficEnvironment:
+
+    def __init__(self):
+        self.roads = {
+            "north": [None, None, None, None, None],
+            "south": [None, None, None, None, None],
+            "east": [None, None, None, None, None],
+            "west": [None, None, None, None, None],
+        }
+
+        # Stores each vehicle's current location.
+        self.vehicle_positions = {}
+
+        self.simulation_time = 0
+        self.signal_state = "NORTH_SOUTH_GREEN"
+
+    def add_vehicle(self, vehicle):
+        road = vehicle.road
+        position = vehicle.position
+
+        if road not in self.roads:
+            raise ValueError("Invalid road")
+
+        if not 0 <= position < len(self.roads[road]):
+            raise ValueError("Invalid position")
+
+        if self.roads[road][position] is not None:
+            raise ValueError("Cell is already occupied")
+
+        self.roads[road][position] = vehicle.agent_id
+
+        self.vehicle_positions[vehicle.agent_id] = {"road": road, "position": position}
+
+    def observe_vehicle(self, vehicle_id):
+        location = self.vehicle_positions[vehicle_id]
+
+        road = location["road"]
+        position = location["position"]
+
+        next_position = position + 1
+
+        next_cell_empty = (
+            next_position < len(self.roads[road])
+            and self.roads[road][next_position] is None
+        )
+
+        return {
+            "road": road,
+            "position": position,
+            "next_cell_empty": next_cell_empty,
+            "signal_state": self.signal_state,
+        }
+
+    def apply_action(self, action):
+        if action["type"] == "WAIT":
+            return False
+
+        if action["type"] != "MOVE":
+            return False
+
+        vehicle_id = action["vehicle_id"]
+        road = action["road"]
+        new_position = action["new_position"]
+
+        current = self.vehicle_positions.get(vehicle_id)
+
+        if current is None:
+            return False
+
+        if current["road"] != road:
+            return False
+
+        old_position = current["position"]
+
+        # Only allow movement to the next cell.
+        if new_position != old_position + 1:
+            return False
+
+        if not 0 <= new_position < len(self.roads[road]):
+            return False
+
+        if self.roads[road][new_position] is not None:
+            return False
+
+        self.roads[road][old_position] = None
+        self.roads[road][new_position] = vehicle_id
+
+        self.vehicle_positions[vehicle_id]["position"] = new_position
+
+        return True
+
+    def next_step(self):
+        self.simulation_time += 1
+
+    def display(self):
+        print("Simulation time:", self.simulation_time)
+
+        for direction, cells in self.roads.items():
+            print(
+                direction,
+                cells,
+            )
