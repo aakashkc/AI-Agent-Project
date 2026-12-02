@@ -15,3 +15,31 @@ class EmergencyVehicleAgent(BaseVehicle):
 
         self.route = route
         self.priority_requested = False
+
+    def request_priority(self, communication):
+
+        if self.priority_requested:
+            return
+
+        message = {
+            "sender": self.agent_id,
+            "receiver": "signal_1",
+            "message_type": "PRIORITY_REQUEST",
+            "data": {"road": self.road, "position": self.position},
+        }
+
+        communication.send_message(message)
+
+        self.priority_requested = True
+
+        print("Ambulance sent priority request")
+
+    def receive_priority_response(self, communication):
+
+        messages = communication.receive_messages(self.agent_id)
+
+        for message in messages:
+
+            if message["message_type"] == "PRIORITY_RESPONSE":
+
+                print("Ambulance received:", message["data"]["status"])
