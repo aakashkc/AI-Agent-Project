@@ -15,6 +15,7 @@ class EmergencyVehicleAgent(BaseVehicle):
 
         self.route = route
         self.priority_requested = False
+        self.role = "EMERGENCY_VEHICLE"
 
     def request_priority(self, communication):
 
@@ -43,3 +44,14 @@ class EmergencyVehicleAgent(BaseVehicle):
             if message["message_type"] == "PRIORITY_RESPONSE":
 
                 print("Ambulance received:", message["data"]["status"])
+
+    def warn_ordinary_vehicles(self, communication):
+
+        communication.broadcast_to_role(
+            sender_id=self.agent_id,
+            receiver_role="ORDINARY_VEHICLE",
+            message_type="EMERGENCY_WARNING",
+            data={"road": self.road, "position": self.position},
+        )
+
+        print("Ambulance sent emergency warning")

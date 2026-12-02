@@ -15,6 +15,19 @@ class OrdinaryVehicleAgent(BaseVehicle):
 
         self.emergency_warning_received = False
         self.is_yielding = False
+        self.role = "ORDINARY_VEHICLE"
+
+    def receive_messages(self, communication):
+
+        messages = communication.receive_messages(self.agent_id)
+
+        for message in messages:
+
+            if message["message_type"] == "EMERGENCY_WARNING":
+
+                self.emergency_warning_received = True
+
+                print(f"{self.agent_id} received emergency warning")
 
     def decide(self):
 

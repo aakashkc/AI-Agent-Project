@@ -25,3 +25,21 @@ class MessageSystem:
         self.message_queues[agent_id] = []
 
         return messages
+
+    def broadcast_to_role(self, sender_id, receiver_role, message_type, data):
+
+        for agent_id, agent in self.directory.items():
+
+            if agent_id == sender_id:
+                continue
+
+            if getattr(agent, "role", None) == receiver_role:
+
+                message = {
+                    "sender": sender_id,
+                    "receiver": agent_id,
+                    "message_type": message_type,
+                    "data": data,
+                }
+
+                self.send_message(message)
