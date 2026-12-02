@@ -30,16 +30,23 @@ class BaseVehicle(BaseAgent):
             self.current_action = None
             return
 
-        if self.knowledge["next_cell_empty"]:
-            self.current_action = {
-                "type": "MOVE",
-                "vehicle_id": self.agent_id,
-                "road": self.road,
-                "new_position": self.position + 1,
-            }
-
-        else:
+        # Rule 1: Do not move if the signal is red.
+        if not self.knowledge["signal_allows_movement"]:
             self.current_action = {"type": "WAIT", "vehicle_id": self.agent_id}
+            return
+
+        # Rule 2: Do not move into an occupied cell.
+        if not self.knowledge["next_cell_empty"]:
+            self.current_action = {"type": "WAIT", "vehicle_id": self.agent_id}
+            return
+
+        # Rule 3: Otherwise, request movement.
+        self.current_action = {
+            "type": "MOVE",
+            "vehicle_id": self.agent_id,
+            "road": self.road,
+            "new_position": self.position + 1,
+        }
 
     def act(self, environment):
         # Request the environment to perform the action

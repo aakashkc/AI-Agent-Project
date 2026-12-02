@@ -44,11 +44,23 @@ class TrafficEnvironment:
             and self.roads[road][next_position] is None
         )
 
+        # Check whether this road currently has a green signal.
+
+        if self.signal_state == "NORTH_SOUTH_GREEN":
+            signal_allows_movement = road in ["north", "south"]
+
+        elif self.signal_state == "EAST_WEST_GREEN":
+            signal_allows_movement = road in ["east", "west"]
+
+        else:
+            signal_allows_movement = False
+
         return {
             "road": road,
             "position": position,
             "next_cell_empty": next_cell_empty,
             "signal_state": self.signal_state,
+            "signal_allows_movement": signal_allows_movement,
         }
 
     def apply_action(self, action):

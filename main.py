@@ -5,6 +5,7 @@ from agents.ordinary_vehicle import OrdinaryVehicleAgent
 
 # Create the environment
 environment = TrafficEnvironment()
+# environment.signal_state = "EAST_WEST_GREEN"
 
 
 # Create an ambulance
@@ -48,3 +49,16 @@ for vehicle in vehicles:
 
 environment.next_step()
 environment.display()
+
+# Test code
+# Test the ordinary vehicle's knowledge.
+car.perceive(environment)
+
+print("Car knowledge:")
+print(car.knowledge)
+
+# Test ordinary vehicle decision-making.
+car.decide()
+
+print("Car decision:")
+print(car.current_action)
