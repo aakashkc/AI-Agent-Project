@@ -28,20 +28,36 @@ class BaseVehicle(BaseAgent):
             self.current_action = None
             return
 
-        if (
-            self.knowledge["signal_allows_movement"]
-            and self.knowledge["next_cell_empty"]
-        ):
+        # Exit if the vehicle has reached the end of its road
+        if self.knowledge["at_exit"]:
+            self.current_action = {
+                "type": "EXIT",
+                "vehicle_id": self.agent_id,
+                "road": self.road,
+            }
+            return
 
+        # Otherwise, obey the traffic signal
+        if not self.knowledge["signal_allows_movement"]:
+            self.current_action = {"type": "WAIT", "vehicle_id": self.agent_id}
+            return
+
+        if self.knowledge["at_exit"]:
+            self.current_action = {
+                "type": "EXIT",
+                "vehicle_id": self.agent_id,
+                "road": self.road,
+            }
+            return
+
+        if self.knowledge["next_cell_empty"]:
             self.current_action = {
                 "type": "MOVE",
                 "vehicle_id": self.agent_id,
                 "road": self.road,
                 "new_position": self.position + 1,
             }
-
         else:
-
             self.current_action = {"type": "WAIT", "vehicle_id": self.agent_id}
 
     def act(self, environment):

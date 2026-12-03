@@ -76,11 +76,37 @@ class TrafficEnvironment:
             "next_cell_empty": next_cell_empty,
             "signal_state": self.signal_state,
             "signal_allows_movement": signal_allows_movement,
+            "at_exit": position == len(self.roads[road]) - 1,
         }
 
     def apply_action(self, action):
         if action["type"] == "WAIT":
             return False
+
+        if action["type"] == "EXIT":
+            vehicle_id = action["vehicle_id"]
+
+            current = self.vehicle_positions.get(vehicle_id)
+
+            if current is None:
+                return False
+
+            road = current["road"]
+            position = current["position"]
+
+            # Only allow a vehicle at the final road cell to exit
+            if road != action["road"]:
+                return False
+
+            if position != len(self.roads[road]) - 1:
+                return False
+
+            # The vehicle has already entered the final cell
+            # under a permitted green signal. Allow it to clear.
+            self.roads[road][position] = None
+            del self.vehicle_positions[vehicle_id]
+
+            return True
 
         if action["type"] != "MOVE":
             return False

@@ -59,7 +59,7 @@ environment.add_vehicle(bus)
 
 
 # 6. Run simulation
-for step in range(10):
+for step in range(25):
 
     print("\n========== STEP", step + 1, "==========")
 
@@ -71,7 +71,9 @@ for step in range(10):
 
     # B. Vehicles perceive their environment
     for vehicle in [ambulance, car, bus]:
-        vehicle.perceive(environment)
+
+        if vehicle.agent_id in environment.vehicle_positions:
+            vehicle.perceive(environment)
 
     # C. Signal receives and processes messages
     signal_messages = signal.perceive()
@@ -81,15 +83,17 @@ for step in range(10):
     car.receive_messages(communication)
     bus.receive_messages(communication)
 
-    # E. Agents make decisions
-    ambulance.decide()
-    car.decide()
-    bus.decide()
+    # Agents make decisions
+    for vehicle in [ambulance, car, bus]:
 
-    # F. Agents perform actions
-    ambulance.act(environment)
-    car.act(environment)
-    bus.act(environment)
+        if vehicle.agent_id in environment.vehicle_positions:
+            vehicle.decide()
+
+    # Agents perform actions
+    for vehicle in [ambulance, car, bus]:
+
+        if vehicle.agent_id in environment.vehicle_positions:
+            vehicle.act(environment)
 
     # G. Signal updates environment
     signal.act()

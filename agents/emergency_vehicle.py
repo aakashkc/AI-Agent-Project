@@ -16,6 +16,7 @@ class EmergencyVehicleAgent(BaseVehicle):
         self.route = route
         self.priority_requested = False
         self.role = "EMERGENCY_VEHICLE"
+        self.passage_notified = False
 
     def request_priority(self, communication):
 
