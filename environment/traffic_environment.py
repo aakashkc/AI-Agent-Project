@@ -13,6 +13,19 @@ class TrafficEnvironment:
 
         self.simulation_time = 0
         self.signal_state = "NORTH_SOUTH_GREEN"
+        self.emergency_road = None
+        self.junction_clearance_position = 4
+
+    def is_junction_clear(self):
+
+        for road, cells in self.roads.items():
+
+            position = self.junction_clearance_position
+
+            if cells[position] is not None:
+                return False
+
+        return True
 
     def add_vehicle(self, vehicle):
         road = vehicle.road
@@ -32,6 +45,7 @@ class TrafficEnvironment:
         self.vehicle_positions[vehicle.agent_id] = {"road": road, "position": position}
 
     def observe_vehicle(self, vehicle_id):
+
         location = self.vehicle_positions[vehicle_id]
 
         road = location["road"]
@@ -44,13 +58,14 @@ class TrafficEnvironment:
             and self.roads[road][next_position] is None
         )
 
-        # Check whether this road currently has a green signal.
-
         if self.signal_state == "NORTH_SOUTH_GREEN":
             signal_allows_movement = road in ["north", "south"]
 
         elif self.signal_state == "EAST_WEST_GREEN":
             signal_allows_movement = road in ["east", "west"]
+
+        elif self.signal_state == "EMERGENCY_GREEN":
+            signal_allows_movement = road == self.emergency_road
 
         else:
             signal_allows_movement = False

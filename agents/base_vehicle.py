@@ -23,30 +23,26 @@ class BaseVehicle(BaseAgent):
         self.position = self.knowledge["position"]
 
     def decide(self):
-        # choose an action using the agent's knowledge and rules
-        # The vehicle decides what it wants to do.
 
         if not self.knowledge:
             self.current_action = None
             return
 
-        # Rule 1: Do not move if the signal is red.
-        if not self.knowledge["signal_allows_movement"]:
-            self.current_action = {"type": "WAIT", "vehicle_id": self.agent_id}
-            return
+        if (
+            self.knowledge["signal_allows_movement"]
+            and self.knowledge["next_cell_empty"]
+        ):
 
-        # Rule 2: Do not move into an occupied cell.
-        if not self.knowledge["next_cell_empty"]:
-            self.current_action = {"type": "WAIT", "vehicle_id": self.agent_id}
-            return
+            self.current_action = {
+                "type": "MOVE",
+                "vehicle_id": self.agent_id,
+                "road": self.road,
+                "new_position": self.position + 1,
+            }
 
-        # Rule 3: Otherwise, request movement.
-        self.current_action = {
-            "type": "MOVE",
-            "vehicle_id": self.agent_id,
-            "road": self.road,
-            "new_position": self.position + 1,
-        }
+        else:
+
+            self.current_action = {"type": "WAIT", "vehicle_id": self.agent_id}
 
     def act(self, environment):
         # Request the environment to perform the action
