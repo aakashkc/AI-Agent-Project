@@ -1,64 +1,101 @@
+from communication.message_system import MessageSystem
 from environment.traffic_environment import TrafficEnvironment
 
 from agents.emergency_vehicle import EmergencyVehicleAgent
 from agents.ordinary_vehicle import OrdinaryVehicleAgent
+from agents.traffic_signal import TrafficSignalAgent
 
-# Create the environment
+# 1. Create environment and communication system
 environment = TrafficEnvironment()
-# environment.signal_state = "EAST_WEST_GREEN"
+communication = MessageSystem()
 
 
-# Create an ambulance
+# 2. Create vehicle agents
 ambulance = EmergencyVehicleAgent(
-    agent_id="EV-001",
+    agent_id="ambulance_1",
     road="north",
     position=1,
-    speed=2,
-    destination="Hospital",
-    route=["north", "junction", "south"],
-)
-
-
-# Create a car
-car = OrdinaryVehicleAgent(
-    agent_id="CAR-001",
-    vehicle_type="CAR",
-    road="south",
-    position=1,
     speed=1,
-    destination="East",
+    destination="hospital",
+    route=["north", "south"],
+)
+
+car = OrdinaryVehicleAgent(
+    agent_id="car_1",
+    vehicle_type="CAR",
+    road="east",
+    position=0,
+    speed=1,
+    destination="west",
+)
+
+bus = OrdinaryVehicleAgent(
+    agent_id="bus_1",
+    vehicle_type="BUS",
+    road="west",
+    position=0,
+    speed=1,
+    destination="east",
 )
 
 
-# Register vehicles in the environment
-vehicles = [ambulance, car]
-
-for vehicle in vehicles:
-    environment.add_vehicle(vehicle)
-
-
-# Run one simulation cycle
-for vehicle in vehicles:
-    print("Vehicle:", vehicle.agent_id)
-    print("Class:", type(vehicle).__name__)
-    print("Method owner:", type(vehicle).perceive.__qualname__)
-    vehicle.perceive(environment)
-    vehicle.decide()
-    vehicle.act(environment)
+# 3. Create traffic signal
+signal = TrafficSignalAgent(
+    agent_id="signal_1", communication=communication, environment=environment
+)
 
 
-environment.next_step()
-environment.display()
+# 4. Register agents
+agents = [ambulance, car, bus, signal]
 
-# Test code
-# Test the ordinary vehicle's knowledge.
-car.perceive(environment)
+for agent in agents:
+    communication.register_agent(agent)
 
-print("Car knowledge:")
-print(car.knowledge)
 
-# Test ordinary vehicle decision-making.
-car.decide()
+# 5. Add vehicles to the environment
+environment.add_vehicle(ambulance)
+environment.add_vehicle(car)
+environment.add_vehicle(bus)
 
-print("Car decision:")
-print(car.current_action)
+
+# 6. Run simulation
+for step in range(10):
+
+    print("\n========== STEP", step + 1, "==========")
+
+    # A. Ambulance requests priority and warns vehicles
+    if ambulance.position >= 1 and not ambulance.priority_requested:
+
+        ambulance.request_priority(communication)
+        ambulance.warn_ordinary_vehicles(communication)
+
+    # B. Vehicles perceive their environment
+    for vehicle in [ambulance, car, bus]:
+        vehicle.perceive(environment)
+
+    # C. Signal receives and processes messages
+    signal_messages = signal.perceive()
+    signal.decide(signal_messages)
+
+    # D. Ordinary vehicles receive warnings
+    car.receive_messages(communication)
+    bus.receive_messages(communication)
+
+    # E. Agents make decisions
+    ambulance.decide()
+    car.decide()
+    bus.decide()
+
+    # F. Agents perform actions
+    ambulance.act(environment)
+    car.act(environment)
+    bus.act(environment)
+
+    # G. Signal updates environment
+    signal.act()
+
+    # H. Advance simulation
+    environment.next_step()
+
+    # I. Display environment
+    environment.display()
