@@ -17,6 +17,7 @@ class TrafficSignalAgent:
 
         self.phase = None
         self.timer = 0
+        self.passage_confirmed = False
 
     def perceive(self):
         return self.communication.receive_messages(self.agent_id)
@@ -31,6 +32,12 @@ class TrafficSignalAgent:
                 self.emergency_road = message["data"]["road"]
 
                 print("Priority request received")
+
+            if message["message_type"] == "PASSAGE_NOTIFICATION":
+
+                self.passage_confirmed = True
+
+                print("Signal received passage notification")
 
         if self.state == self.normal_state:
 
@@ -56,16 +63,18 @@ class TrafficSignalAgent:
 
         elif self.state == "EMERGENCY_GREEN":
 
-            if self.timer > 0:
-                self.timer -= 1
-
-            else:
+            if self.passage_confirmed or self.timer <= 0:
 
                 self.state = "ALL_RED"
                 self.phase = "RECOVERY"
                 self.timer = 2
 
-                print("Emergency phase completed")
+                self.passage_confirmed = False
+
+                print("Starting recovery phase")
+
+            else:
+                self.timer -= 1
 
         elif self.state == "ALL_RED" and self.phase == "RECOVERY":
 

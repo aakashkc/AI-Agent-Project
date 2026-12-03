@@ -55,3 +55,16 @@ class EmergencyVehicleAgent(BaseVehicle):
         )
 
         print("Ambulance sent emergency warning")
+
+    def notify_passage(self, communication):
+
+        message = {
+            "sender": self.agent_id,
+            "receiver": "signal_1",
+            "message_type": "PASSAGE_NOTIFICATION",
+            "data": {"road": self.road, "status": "PASSED"},
+        }
+
+        communication.send_message(message)
+
+        print("Ambulance notified signal: passage completed")
