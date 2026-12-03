@@ -39,7 +39,8 @@ class OrdinaryVehicleAgent(BaseVehicle):
             }
             return
 
-        # Yield during emergency and all-red phases
+        # Yield when an emergency warning is received
+        # or when the signal requires vehicles to stop
         if self.knowledge["signal_state"] in ["ALL_RED", "EMERGENCY_GREEN"]:
             self.is_yielding = True
             self.current_action = {"type": "WAIT", "vehicle_id": self.agent_id}

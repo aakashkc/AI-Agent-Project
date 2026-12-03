@@ -44,12 +44,24 @@ communication.register_agent(ambulance)
 communication.register_agent(car)
 communication.register_agent(bus)
 
+environment.add_vehicle(ambulance)
+environment.add_vehicle(car)
+environment.add_vehicle(bus)
 # Ambulance broadcasts warning
 ambulance.warn_ordinary_vehicles(communication)
 
 # Ordinary vehicles receive messages
 car.receive_messages(communication)
 bus.receive_messages(communication)
+
+
+# Vehicles observe their environment
+car.perceive(environment)
+bus.perceive(environment)
+
+# Simulate the emergency signal phase
+environment.signal_state = "EMERGENCY_GREEN"
+environment.emergency_road = "north"
 
 # Ordinary vehicles make decisions
 car.decide()
