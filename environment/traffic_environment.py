@@ -8,18 +8,19 @@ class TrafficEnvironment:
             "west": [None, None, None, None, None],
         }
 
-        # Stores each vehicle's current location.
         self.vehicle_positions = {}
+        self.vehicle_types = {}
 
         self.simulation_time = 0
         self.signal_state = "NORTH_SOUTH_GREEN"
         self.emergency_road = None
         self.junction_clearance_position = 4
 
+        # Count attempted movements against a red or incompatible signal.
+        self.safety_violations = 0
+
     def is_junction_clear(self):
-
         for road, cells in self.roads.items():
-
             position = self.junction_clearance_position
 
             if cells[position] is not None:
@@ -44,8 +45,9 @@ class TrafficEnvironment:
 
         self.vehicle_positions[vehicle.agent_id] = {"road": road, "position": position}
 
-    def observe_vehicle(self, vehicle_id):
+        self.vehicle_types[vehicle.agent_id] = vehicle.agent_type
 
+    def observe_vehicle(self, vehicle_id):
         location = self.vehicle_positions[vehicle_id]
 
         road = location["road"]
@@ -58,6 +60,8 @@ class TrafficEnvironment:
             and self.roads[road][next_position] is None
         )
 
+        vehicle_type = self.vehicle_types[vehicle_id]
+
         if self.signal_state == "NORTH_SOUTH_GREEN":
             signal_allows_movement = road in ["north", "south"]
 
@@ -65,7 +69,9 @@ class TrafficEnvironment:
             signal_allows_movement = road in ["east", "west"]
 
         elif self.signal_state == "EMERGENCY_GREEN":
-            signal_allows_movement = road == self.emergency_road
+            signal_allows_movement = (
+                vehicle_type == "EMERGENCY" and road == self.emergency_road
+            )
 
         else:
             signal_allows_movement = False
@@ -85,7 +91,6 @@ class TrafficEnvironment:
 
         if action["type"] == "EXIT":
             vehicle_id = action["vehicle_id"]
-
             current = self.vehicle_positions.get(vehicle_id)
 
             if current is None:
@@ -94,17 +99,17 @@ class TrafficEnvironment:
             road = current["road"]
             position = current["position"]
 
-            # Only allow a vehicle at the final road cell to exit
             if road != action["road"]:
                 return False
 
             if position != len(self.roads[road]) - 1:
                 return False
 
-            # The vehicle has already entered the final cell
-            # under a permitted green signal. Allow it to clear.
+            # The vehicle entered the final cell under a permitted signal.
+            # It can now clear the road.
             self.roads[road][position] = None
             del self.vehicle_positions[vehicle_id]
+            self.vehicle_types.pop(vehicle_id, None)
 
             return True
 
@@ -123,9 +128,29 @@ class TrafficEnvironment:
         if current["road"] != road:
             return False
 
+        # Environment-level safety validation.
+        vehicle_type = self.vehicle_types[vehicle_id]
+
+        if self.signal_state == "NORTH_SOUTH_GREEN":
+            signal_allows_movement = road in ["north", "south"]
+
+        elif self.signal_state == "EAST_WEST_GREEN":
+            signal_allows_movement = road in ["east", "west"]
+
+        elif self.signal_state == "EMERGENCY_GREEN":
+            signal_allows_movement = (
+                vehicle_type == "EMERGENCY" and road == self.emergency_road
+            )
+
+        else:
+            signal_allows_movement = False
+
+        if not signal_allows_movement:
+            self.safety_violations += 1
+            return False
+
         old_position = current["position"]
 
-        # Only allow movement to the next cell.
         if new_position != old_position + 1:
             return False
 
@@ -149,7 +174,4 @@ class TrafficEnvironment:
         print("Simulation time:", self.simulation_time)
 
         for direction, cells in self.roads.items():
-            print(
-                direction,
-                cells,
-            )
+            print(direction, cells)
